@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RizzVerifyGuard — Developer Portal &amp; CAPTCHA Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    html {
+      scroll-behavior: smooth;
+    }
+    body {
+      background-color: #0d0914;
+      color: #f3e8ff;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .glass-card {
+      background: rgba(27, 16, 38, 0.85);
+      border: 1px solid rgba(168, 85, 247, 0.3);
+      backdrop-filter: blur(12px);
+    }
+    .plan-card.selected {
+      border-color: #22c55e;
+      box-shadow: 0 0 20px rgba(34, 197, 94, 0.25);
+      background: rgba(34, 197, 94, 0.08);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Navigation -->
+  <header class="sticky top-0 z-40 border-b border-purple-900/50 bg-[#0d0914]/90 backdrop-blur-md">
+    <div class="max-w-5xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-purple-600 to-green-500 flex items-center justify-center font-bold text-white shadow-lg">
+          RV
+        </div>
+        <div>
+          <span class="font-bold text-lg tracking-tight text-white">RizzVerifyGuard</span>
+          <span class="ml-2 text-xs px-2 py-0.5 rounded-full bg-purple-900/70 text-purple-200 border border-purple-700/50">
+            VerGuardCaptcha
+          </span>
+        </div>
+      </div>
+
+      <nav class="flex items-center gap-4 text-sm">
+        <a href="#auth-section" id="nav-auth-link" class="text-purple-300 hover:text-green-400 transition">Sign Up / Log In</a>
+        <a href="#dashboard-section" id="nav-dash-link" class="hidden text-purple-300 hover:text-green-400 transition">API Keys</a>
+        <a href="#settings-section" id="nav-settings-link" class="hidden text-purple-300 hover:text-green-400 transition">Settings</a>
+        <button id="logout-btn" class="hidden px-3 py-1.5 rounded-lg bg-red-500/20 text-red-300 border border-red-500/40 hover:bg-red-500/30 transition">
+          Log Out
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Global Status Banner -->
+  <div id="toast-banner" class="hidden fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3 rounded-xl shadow-2xl border text-sm font-medium transition-all"></div>
+
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-10 space-y-16">
+
+    <!-- Hero & Live Widget Preview -->
+    <section class="text-center space-y-6">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-green-500/10 border border-green-500/30 text-green-400 text-xs font-semibold">
+        <span>180×60 Drop-In Canvas CAPTCHA</span>
+        <span>•</span>
+        <span>Zero Meta Bloat</span>
+      </div>
+      <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-white">
+        Bot &amp; Scraper Protection by <span class="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-green-400">RizzVerifyGuard</span>
+      </h1>
+      <p class="max-w-2xl mx-auto text-purple-200/80 text-sm sm:text-base">
+        Detect headless browsers, scrapers like Googlebot &amp; GrapeGreenBot, and domain spoofing with a lightweight 180×60 HTML5 Canvas widget.
+      </p>
+
+      <!-- Live Theme Preview -->
+      <div class="glass-card rounded-2xl p-6 max-w-3xl mx-auto">
+        <p class="text-xs uppercase tracking-wider text-purple-300 mb-4 font-semibold">Live Interactive Preview (All 3 Themes)</p>
+        <div class="flex flex-wrap items-center justify-center gap-6">
+          <div class="flex flex-col items-center gap-2">
+            <canvas id="VerifyGuard-preview-light" user="Public" theme="light"></canvas>
+            <span class="text-xs text-purple-300">Light Theme</span>
+          </div>
+          <div class="flex flex-col items-center gap-2">
+            <canvas id="VerifyGuard-preview-dark" user="Public" theme="dark"></canvas>
+            <span class="text-xs text-purple-300">Dark Theme</span>
+          </div>
+          <div class="flex flex-col items-center gap-2">
+            <canvas id="VerifyGuard-preview-gp" user="Public" theme="green-purple"></canvas>
+            <span class="text-xs text-purple-300">Green &amp; Purple</span>
+          </div>
+        </div>
+        <p id="preview-event-output" class="mt-4 text-xs text-green-400 font-mono h-4"></p>
+      </div>
+    </section>
+
+    <!-- Sign Up / Log In Section -->
+    <section id="auth-section" class="space-y-8">
+      <div class="glass-card rounded-2xl p-6 sm:p-8">
+        <!-- Auth Mode Tabs -->
+        <div class="flex gap-2 p-1 bg-[#120b1c] rounded-xl max-w-xs mb-6 border border-purple-900/60">
+          <button type="button" id="tab-signup" class="flex-1 py-2 text-sm font-semibold rounded-lg bg-purple-600 text-white transition">
+            Sign Up
+          </button>
+          <button type="button" id="tab-login" class="flex-1 py-2 text-sm font-semibold rounded-lg text-purple-300 hover:text-white transition">
+            Log In
+          </button>
+        </div>
+
+        <!-- Sign Up Form -->
+        <form id="signup-form" class="space-y-6">
+          <div>
+            <h2 class="text-2xl font-bold text-white">Create Your RizzVerifyGuard Account</h2>
+            <p class="text-sm text-purple-300 mt-1">Choose a plan and generate your first domain-locked API key immediately.</p>
+          </div>
+
+          <!-- Plan Selector -->
+          <div class="space-y-2">
+            <label class="block text-sm font-medium text-purple-200">Select a Plan</label>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3" id="plan-grid">
+              <button type="button" data-plan="free" class="plan-card selected text-left p-4 rounded-xl border border-purple-800/70 bg-[#140d20] transition">
+                <div class="flex items-center justify-between">
+                  <span class="font-bold text-white">Free</span>
+                  <span class="text-xs px-2 py-0.5 rounded bg-green-500/20 text-green-300">$0</span>
+                </div>
+                <p class="text-lg font-extrabold text-green-400 mt-2">3,000 req</p>
+                <p class="text-xs text-purple-300 mt-1">Up to 5 API keys</p>
+              </button>
+
+              <button type="button" data-plan="plus" class="plan-card text-left p-4 rounded-xl border border-purple-800/70 bg-[#140d20] transition">
+                <div class="flex items-center justify-between">
+                  <span class="font-bold text-white">Plus</span>
+                  <span class="text-xs px-2 py-0.5 rounded bg-purple-500/20 text-purple-300">Popular</span>
+                </div>
+                <p class="text-lg font-extrabold text-green-400 mt-2">50,000 req</p>
+                <p class="text-xs text-purple-300 mt-1">Up to 5 API keys</p>
+              </button>
+
+              <button type="button" data-plan="pro" class="plan-card text-left p-4 rounded-xl border border-purple-800/70 bg-[#140d20] transition">
+                <div class="flex items-center justify-between">
+                  <span class="font-bold text-white">Pro</span>
+                  <span class="text-xs px-2 py-0.5 rounded bg-purple-500/20 text-purple-300">Scale</span>
+                </div>
+                <p class="text-lg font-extrabold text-green-400 mt-2">80,000 req</p>
+                <p class="text-xs text-purple-300 mt-1">Up to 5 API keys</p>
+              </button>
+
+              <button type="button" data-plan="max" class="plan-card text-left p-4 rounded-xl border border-purple-800/70 bg-[#140d20] transition">
+                <div class="flex items-center justify-between">
+                  <span class="font-bold text-white">Max</span>
+                  <span class="text-xs px-2 py-0.5 rounded bg-green-500/20 text-green-300">High Volume</span>
+                </div>
+                <p class="text-lg font-extrabold text-green-400 mt-2">1,000,000 req</p>
+                <p class="text-xs text-purple-300 mt-1">Up to 5 API keys</p>
+              </button>
+            </div>
+            <input type="hidden" id="selected-plan" value="free" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label for="signup-username" class="block text-sm font-medium text-purple-200 mb-1">Username</label>
+              <input id="signup-username" type="text" required pattern="[A-Za-z0-9_-]{3,24}" placeholder="cooldev67"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-[#120b1c] border border-purple-800 text-white placeholder-purple-500 focus:outline-none focus:border-green-400" />
+            </div>
+            <div>
+              <label for="signup-password" class="block text-sm font-medium text-purple-200 mb-1">Password</label>
+              <input id="signup-password" type="password" required minlength="6" placeholder="••••••••"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-[#120b1c] border border-purple-800 text-white placeholder-purple-500 focus:outline-none focus:border-green-400" />
+            </div>
+            <div>
+              <label for="signup-domain" class="block text-sm font-medium text-purple-200 mb-1">First API Key Domain</label>
+              <input id="signup-domain" type="text" required placeholder="mywebsite.com"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-[#120b1c] border border-purple-800 text-white placeholder-purple-500 focus:outline-none focus:border-green-400" />
+            </div>
+          </div>
+
+          <button type="submit" id="signup-submit-btn"
+            class="px-6 py-3 rounded-xl font-bold text-white bg-gradient-to-r from-purple-600 to-green-600 hover:from-purple-500 hover:to-green-500 shadow-lg transition">
+            Create Account &amp; Generate API Key
+          </button>
+        </form>
+
+        <!-- Log In Form -->
+        <form id="login-form" class="hidden space-y-5">
+          <div>
+            <h2 class="text-2xl font-bold text-white">Welcome Back</h2>
+            <p class="text-sm text-purple-300 mt-1">Sign in to manage your API keys, domains, and account settings.</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl">
+            <div>
+              <label for="login-username" class="block text-sm font-medium text-purple-200 mb-1">Username</label>
+              <input id="login-username" type="text" required placeholder="cooldev67"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-[#120b1c] border border-purple-800 text-white placeholder-purple-500 focus:outline-none focus:border-green-400" />
+            </div>
+            <div>
+              <label for="login-password" class="block text-sm font-medium text-purple-200 mb-1">Password</label>
+              <input id="login-password" type="password" required placeholder="••••••••"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-[#120b1c] border border-purple-800 text-white placeholder-purple-500 focus:outline-none focus:border-green-400" />
+            </div>
+          </div>
+
+          <button type="submit" id="login-submit-btn"
+            class="px-6 py-3 rounded-xl font-bold text-white bg-gradient-to-r from-purple-600 to-green-600 hover:from-purple-500 hover:to-green-500 shadow-lg transition">
+            Log In to Dashboard
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- Authenticated Dashboard: API Keys & Domain Locking -->
+    <section id="dashboard-section" class="hidden space-y-8">
+      <!-- Account Overview Bar -->
+      <div class="glass-card rounded-2xl p-6 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <p class="text-xs uppercase tracking-wider text-purple-300">Logged in as</p>
+          <h2 class="text-2xl font-extrabold text-white flex items-center gap-3">
+            <span id="dash-username">User</span>
+            <span id="dash-plan-badge" class="text-xs uppercase px-2.5 py-1 rounded-full bg-green-500/20 text-green-300 border border-green-500/40">
+              FREE
+            </span>
+          </h2>
+        </div>
+
+        <div class="text-left sm:text-right">
+          <p class="text-xs uppercase tracking-wider text-purple-300">Request Quota Usage</p>
+          <p class="text-xl font-bold text-green-400">
+            <span id="dash-used">0</span> / <span id="dash-limit">3,000</span>
+          </p>
+          <div class="w-48 h-2 bg-[#120b1c] rounded-full overflow-hidden mt-1.5 border border-purple-900">
+            <div id="dash-quota-bar" class="h-full bg-gradient-to-r from-purple-500 to-green-400" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- API Key Manager (Max 5 Keys) -->
+      <div class="glass-card rounded-2xl p-6 sm:p-8 space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h3 class="text-xl font-bold text-white">Your API Keys (<span id="key-count">0</span>/5)</h3>
+            <p class="text-sm text-purple-300">Each key is locked to its assigned domain. Requests from other domains are automatically blocked.</p>
+          </div>
+
+          <!-- Add New Key Form -->
+          <form id="add-key-form" class="flex flex-wrap items-center gap-2">
+            <input id="new-key-domain" type="text" required placeholder="example.com"
+              class="px-3.5 py-2 rounded-xl bg-[#120b1c] border border-purple-800 text-sm text-white placeholder-purple-500 focus:outline-none focus:border-green-400" />
+            <button type="submit" id="add-key-btn"
+              class="px-4 py-2 rounded-xl text-sm font-bold bg-green-600 hover:bg-green-500 text-white transition disabled:opacity-40 disabled:cursor-not-allowed">
+              + Generate Key
+            </button>
+          </form>
+        </div>
+
+        <!-- Keys List -->
+        <div id="keys-list" class="space-y-3"></div>
+
+        <!-- Embed Code Snippet -->
+        <div class="pt-4 border-t border-purple-900/60 space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="text-sm font-semibold text-purple-200">Quick Embed Snippet (Replaces "Public" with Your Key)</label>
+            <button type="button" id="copy-embed-btn" class="text-xs px-3 py-1 rounded-lg bg-purple-800/60 hover:bg-purple-700 text-purple-100 transition">
+              Copy Snippet
+            </button>
+          </div>
+          <pre id="embed-code-box" class="p-4 rounded-xl bg-[#0b0712] border border-purple-900/70 text-xs text-green-300 overflow-x-auto font-mono"></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- Scroll-Down Settings Section -->
+    <section id="settings-section" class="hidden space-y-6 pb-12">
+      <div class="glass-card rounded-2xl p-6 sm:p-8 space-y-6">
+        <div>
+          <h3 class="text-xl font-bold text-white">Account Settings</h3>
+          <p class="text-sm text-purple-300">Update your password or switch your subscription plan.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+          <!-- Change Password -->
+          <form id="change-password-form" class="space-y-4 p-5 rounded-xl bg-[#120b1c] border border-purple-900/70">
+            <h4 class="font-bold text-white">Change Password</h4>
+            <div>
+              <label for="current-password" class="block text-xs font-medium text-purple-300 mb-1">Current Password</label>
+              <input id="current-password" type="password" required
+                class="w-full px-3.5 py-2 rounded-xl bg-[#1b1026] border border-purple-800 text-sm text-white focus:outline-none focus:border-green-400" />
+            </div>
+            <div>
+              <label for="new-password" class="block text-xs font-medium text-purple-300 mb-1">New Password (min 6 chars)</label>
+              <input id="new-password" type="password" required minlength="6"
+                class="w-full px-3.5 py-2 rounded-xl bg-[#1b1026] border border-purple-800 text-sm text-white focus:outline-none focus:border-green-400" />
+            </div>
+            <button type="submit" class="px-4 py-2 rounded-xl text-sm font-bold bg-purple-600 hover:bg-purple-500 text-white transition">
+              Update Password
+            </button>
+          </form>
+
+          <!-- Change Plan -->
+          <form id="change-plan-form" class="space-y-4 p-5 rounded-xl bg-[#120b1c] border border-purple-900/70">
+            <h4 class="font-bold text-white">Switch Plan</h4>
+            <div>
+              <label for="settings-plan-select" class="block text-xs font-medium text-purple-300 mb-1">Active Plan Tier</label>
+              <select id="settings-plan-select"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-[#1b1026] border border-purple-800 text-sm text-white focus:outline-none focus:border-green-400">
+                <option value="free">Free — 3,000 requests</option>
+                <option value="plus">Plus — 50,000 requests</option>
+                <option value="pro">Pro — 80,000 requests</option>
+                <option value="max">Max — 1,000,000 requests</option>
+              </select>
+            </div>
+            <p class="text-xs text-purple-400">
+              Note: Owner and Dev tiers are assigned directly in your backend pool.
+            </p>
+            <button type="submit" class="px-4 py-2 rounded-xl text-sm font-bold bg-green-600 hover:bg-green-500 text-white transition">
+              Save Plan Change
+            </button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="border-t border-purple-900/40 py-6 text-center text-xs text-purple-400">
+    &copy; 2026 RizzVerifyGuard &bull; Powered by VerGuardCaptcha
+  </footer>
+
+  <!-- Load VerifyGuard.js for the live preview widgets -->
+  <script src="./VerifyGuard.js"></script>
+
+  <script>
+    const SERVER_URL = "https://greatgamesguy67alt.pythonanywhere.com";
+    const MASTER_API_KEY =
+      "UtilsPoopPeeWhatWhatWasITypingAgainIThinkIForgotOhLookAShinyCloudMyCatIsOnKeyboard0123djijdhbhjiji0123AyooThatsSussyYouRizzSigmaAyooThatDihIsRockSolid";
+
+    const PLAN_LIMITS = {
+      free: 3000,
+      plus: 50000,
+      pro: 80000,
+      max: 1000000,
+      owner: Infinity,
+      dev: Infinity
+    };
+
+    // --- Crypto Helpers (SHA-256 Password Hashing + Secure API Key Generator) ---
+    async function hashPassword(password, saltHex) {
+      const enc = new TextEncoder();
+      const data = enc.encode(`${saltHex}:${password}`);
+      const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+      return Array.from(new Uint8Array(hashBuffer))
+        .map((b) => b.toString(16).padStart(2, "0"))
+        .join("");
+    }
+
+    function generateHex(bytes = 16) {
+      const arr = crypto.getRandomValues(new Uint8Array(bytes));
+      return Array.from(arr)
+        .map((b) => b.toString(16).padStart(2, "0"))
+        .join("");
+    }
+
+    function generateRvgApiKey() {
+      return `rvg_${generateHex(18)}`;
+    }
+
+    function normalizeDomain(input) {
+      return (input || "")
+        .toLowerCase()
+        .replace(/^https?:\/\//, "")
+        .replace(/\/.*$/, "")
+        .replace(/^www\./, "")
+        .trim();
+    }
+
+    // --- PythonAnywhere Pool API Helpers ---
+    async function savePool(poolName, payload) {
+      const res = await fetch(`${SERVER_URL}/api/save`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-API-Key": MASTER_API_KEY
+        },
+        body: JSON.stringify({ collection_name: poolName, ...payload })
+      });
+      return res.json();
+    }
+
+    async function patchPool(poolName, updates) {
+      const res = await fetch(`${SERVER_URL}/api/save`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          "X-API-Key": MASTER_API_KEY
+        },
+        body: JSON.stringify({ collection_name: poolName, ...updates })
+      });
+      return res.json();
+    }
+
+    async function loadPool(poolName) {
+      const res = await fetch(`${SERVER_URL}/api/pool/${encodeURIComponent(poolName)}`, {
+        headers: { "X-API-Key": MASTER_API_KEY }
+      });
+      return res.json();
+    }
+
+    // --- UI Toast Helper ---
+    let toastTimer = null;
+    function showToast(message, isError = false) {
+      const banner = document.getElementById("toast-banner");
+      banner.textContent = message;
+      banner.className = `fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3 rounded-xl shadow-2xl border text-sm font-medium transition-all ${
+        isError
+          ? "bg-red-950/95 border-red-500/60 text-red-200"
+          : "bg-green-950/95 border-green-500/60 text-green-200"
+      }`;
+      banner.classList.remove("hidden");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => banner.classList.add("hidden"), 3500);
+    }
+
+    // --- App State ---
+    let currentUser = null; // { username, plan, passwordHash, salt, requestsUsed, keys: [{ key, domain, createdAt }] }
+
+    // --- Live Preview Event Listener ---
+    document.addEventListener("verifyguard", (e) => {
+      const out = document.getElementById("preview-event-output");
+      if (out) {
+        out.textContent = `Event received -> status: "${e.detail.status}" | org: "${e.detail.org}"`;
+      }
+    });
+
+    // --- Plan Card Selection ---
+    document.querySelectorAll(".plan-card").forEach((card) => {
+      card.addEventListener("click", () => {
+        document.querySelectorAll(".plan-card").forEach((c) => c.classList.remove("selected"));
+        card.classList.add("selected");
+        document.getElementById("selected-plan").value = card.dataset.plan;
+      });
+    });
+
+    // --- Auth Tabs ---
+    const tabSignup = document.getElementById("tab-signup");
+    const tabLogin = document.getElementById("tab-login");
+    const signupForm = document.getElementById("signup-form");
+    const loginForm = document.getElementById("login-form");
+
+    tabSignup.addEventListener("click", () => {
+      tabSignup.className = "flex-1 py-2 text-sm font-semibold rounded-lg bg-purple-600 text-white transition";
+      tabLogin.className = "flex-1 py-2 text-sm font-semibold rounded-lg text-purple-300 hover:text-white transition";
+      signupForm.classList.remove("hidden");
+      loginForm.classList.add("hidden");
+    });
+
+    tabLogin.addEventListener("click", () => {
+      tabLogin.className = "flex-1 py-2 text-sm font-semibold rounded-lg bg-purple-600 text-white transition";
+      tabSignup.className = "flex-1 py-2 text-sm font-semibold rounded-lg text-purple-300 hover:text-white transition";
+      loginForm.classList.remove("hidden");
+      signupForm.classList.add("hidden");
+    });
+
+    // --- Sign Up Handler ---
+    signupForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const username = document.getElementById("signup-username").value.trim();
+      const password = document.getElementById("signup-password").value;
+      const plan = document.getElementById("selected-plan").value;
+      const domain = normalizeDomain(document.getElementById("signup-domain").value);
+
+      if (!domain) {
+        showToast("Please enter a valid domain for your first API key.", true);
+        return;
+      }
+
+      const btn = document.getElementById("signup-submit-btn");
+      btn.disabled = true;
+      btn.textContent = "Creating Account...";
+
+      try {
+        const poolName = `GuardUser_${username}`;
+        const existing = await loadPool(poolName);
+        if (existing && !existing.error && existing.data && existing.data.username) {
+          showToast("That username is already taken.", true);
+          return;
+        }
+
+        const salt = generateHex(16);
+        const passwordHash = await hashPassword(password, salt);
+        const initialKey = {
+          key: generateRvgApiKey(),
+          domain,
+          createdAt: Date.now()
+        };
+
+        const userPayload = {
+          username,
+          plan,
+          salt,
+          passwordHash,
+          requestsUsed: 0,
+          keys: [initialKey],
+          createdAt: Date.now()
+        };
+
+        await savePool(poolName, userPayload);
+        currentUser = userPayload;
+        localStorage.setItem("rvg_session_user", username);
+        showToast("Account created! Your API key is ready.");
+        renderDashboard();
+      } catch (err) {
+        showToast("Error connecting to RizzVerifyGuard server.", true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Create Account & Generate API Key";
+      }
+    });
+
+    // --- Log In Handler ---
+    loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const username = document.getElementById("login-username").value.trim();
+      const password = document.getElementById("login-password").value;
+
+      const btn = document.getElementById("login-submit-btn");
+      btn.disabled = true;
+      btn.textContent = "Signing In...";
+
+      try {
+        const poolName = `GuardUser_${username}`;
+        const res = await loadPool(poolName);
+        if (!res || res.error || !res.data || !res.data.passwordHash) {
+          showToast("Invalid username or password.", true);
+          return;
+        }
+
+        const checkHash = await hashPassword(password, res.data.salt);
+        if (checkHash !== res.data.passwordHash) {
+          showToast("Invalid username or password.", true);
+          return;
+        }
+
+        currentUser = res.data;
+        localStorage.setItem("rvg_session_user", username);
+        showToast(`Welcome back, ${username}!`);
+        renderDashboard();
+      } catch (err) {
+        showToast("Failed to reach server.", true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Log In to Dashboard";
+      }
+    });
+
+    // --- Render Dashboard & Keys ---
+    function renderDashboard() {
+      if (!currentUser) return;
+
+      document.getElementById("auth-section").classList.add("hidden");
+      document.getElementById("dashboard-section").classList.remove("hidden");
+      document.getElementById("settings-section").classList.remove("hidden");
+
+      document.getElementById("nav-auth-link").classList.add("hidden");
+      document.getElementById("nav-dash-link").classList.remove("hidden");
+      document.getElementById("nav-settings-link").classList.remove("hidden");
+      document.getElementById("logout-btn").classList.remove("hidden");
+
+      const plan = (currentUser.plan || "free").toLowerCase();
+      const maxReq = PLAN_LIMITS[plan] ?? 3000;
+      const usedReq = Number(currentUser.requestsUsed || 0);
+
+      document.getElementById("dash-username").textContent = currentUser.username;
+      document.getElementById("dash-plan-badge").textContent = plan.toUpperCase();
+      document.getElementById("dash-used").textContent = usedReq.toLocaleString();
+      document.getElementById("dash-limit").textContent =
+        maxReq === Infinity ? "Unlimited" : maxReq.toLocaleString();
+
+      const pct = maxReq === Infinity ? 10 : Math.min(100, Math.round((usedReq / maxReq) * 100));
+      document.getElementById("dash-quota-bar").style.width = `${pct}%`;
+
+      if (["free", "plus", "pro", "max"].includes(plan)) {
+        document.getElementById("settings-plan-select").value = plan;
+      }
+
+      const keys = Array.isArray(currentUser.keys) ? currentUser.keys : [];
+      document.getElementById("key-count").textContent = keys.length;
+      document.getElementById("add-key-btn").disabled = keys.length >= 5;
+
+      const listEl = document.getElementById("keys-list");
+      listEl.innerHTML = "";
+
+      keys.forEach((item, index) => {
+        const row = document.createElement("div");
+        row.className =
+          "p-4 rounded-xl bg-[#120b1c] border border-purple-900/80 flex flex-col lg:flex-row lg:items-center justify-between gap-4";
+
+        row.innerHTML = `
+          <div class="space-y-1">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold px-2 py-0.5 rounded bg-purple-900/70 text-purple-200">Key #${index + 1}</span>
+              <code class="text-sm font-mono text-green-400 break-all">${item.key}</code>
+            </div>
+            <p class="text-xs text-purple-300">Locked Domain: <strong class="text-white">${item.domain}</strong></p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <input type="text" value="${item.domain}" data-index="${index}"
+              class="domain-edit-input px-3 py-1.5 rounded-lg bg-[#1b1026] border border-purple-800 text-xs text-white focus:outline-none focus:border-green-400" />
+            <button type="button" data-index="${index}"
+              class="save-domain-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-purple-700 hover:bg-purple-600 text-white transition">
+              Update Domain
+            </button>
+            <button type="button" data-key="${item.key}"
+              class="copy-key-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-green-700/40 hover:bg-green-700/60 text-green-200 border border-green-600/40 transition">
+              Copy Key
+            </button>
+            <button type="button" data-index="${index}"
+              class="delete-key-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-red-500/20 hover:bg-red-500/30 text-red-300 border border-red-500/30 transition">
+              Revoke
+            </button>
+          </div>
+        `;
+        listEl.appendChild(row);
+      });
+
+      // Bind Key Actions
+      document.querySelectorAll(".save-domain-btn").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const idx = Number(btn.dataset.index);
+          const input = document.querySelector(`.domain-edit-input[data-index="${idx}"]`);
+          const updatedDomain = normalizeDomain(input.value);
+          if (!updatedDomain) {
+            showToast("Domain cannot be empty.", true);
+            return;
+          }
+          currentUser.keys[idx].domain = updatedDomain;
+          await patchPool(`GuardUser_${currentUser.username}`, { keys: currentUser.keys });
+          showToast(`Domain updated to ${updatedDomain}`);
+          renderDashboard();
+        });
+      });
+
+      document.querySelectorAll(".copy-key-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          navigator.clipboard.writeText(btn.dataset.key);
+          showToast("API key copied to clipboard!");
+        });
+      });
+
+      document.querySelectorAll(".delete-key-btn").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const idx = Number(btn.dataset.index);
+          currentUser.keys.splice(idx, 1);
+          await patchPool(`GuardUser_${currentUser.username}`, { keys: currentUser.keys });
+          showToast("API key revoked.");
+          renderDashboard();
+        });
+      });
+
+      // Update Embed Snippet
+      const activeKey = keys[0] ? keys[0].key : "YOUR_API_KEY";
+      const scriptUrl = new URL("./VerifyGuard.js", window.location.href).href;
+      document.getElementById("embed-code-box").textContent =
+`<canvas id="VerifyGuard" user="${currentUser.username}" key="${activeKey}" theme="green-purple"></canvas>
+<script type="module" src="${scriptUrl}"><\/script>`;
+    }
+
+    // --- Add New API Key (Up to 5) ---
+    document.getElementById("add-key-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!currentUser) return;
+      if (currentUser.keys.length >= 5) {
+        showToast("Maximum of 5 API keys reached.", true);
+        return;
+      }
+
+      const domainInput = document.getElementById("new-key-domain");
+      const domain = normalizeDomain(domainInput.value);
+      if (!domain) {
+        showToast("Enter a valid domain.", true);
+        return;
+      }
+
+      currentUser.keys.push({
+        key: generateRvgApiKey(),
+        domain,
+        createdAt: Date.now()
+      });
+
+      await patchPool(`GuardUser_${currentUser.username}`, { keys: currentUser.keys });
+      domainInput.value = "";
+      showToast(`New API key created for ${domain}!`);
+      renderDashboard();
+    });
+
+    // --- Copy Embed Snippet ---
+    document.getElementById("copy-embed-btn").addEventListener("click", () => {
+      const code = document.getElementById("embed-code-box").textContent;
+      navigator.clipboard.writeText(code);
+      showToast("Embed code copied!");
+    });
+
+    // --- Settings: Change Password ---
+    document.getElementById("change-password-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!currentUser) return;
+
+      const currentPass = document.getElementById("current-password").value;
+      const newPass = document.getElementById("new-password").value;
+
+      const verifyHash = await hashPassword(currentPass, currentUser.salt);
+      if (verifyHash !== currentUser.passwordHash) {
+        showToast("Current password is incorrect.", true);
+        return;
+      }
+
+      const newSalt = generateHex(16);
+      const newHash = await hashPassword(newPass, newSalt);
+
+      currentUser.salt = newSalt;
+      currentUser.passwordHash = newHash;
+
+      await patchPool(`GuardUser_${currentUser.username}`, {
+        salt: newSalt,
+        passwordHash: newHash
+      });
+
+      document.getElementById("current-password").value = "";
+      document.getElementById("new-password").value = "";
+      showToast("Password updated successfully!");
+    });
+
+    // --- Settings: Change Plan ---
+    document.getElementById("change-plan-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!currentUser) return;
+
+      const newPlan = document.getElementById("settings-plan-select").value;
+      currentUser.plan = newPlan;
+      await patchPool(`GuardUser_${currentUser.username}`, { plan: newPlan });
+      showToast(`Plan switched to ${newPlan.toUpperCase()}!`);
+      renderDashboard();
+    });
+
+    // --- Log Out ---
+    document.getElementById("logout-btn").addEventListener("click", () => {
+      currentUser = null;
+      localStorage.removeItem("rvg_session_user");
+      document.getElementById("auth-section").classList.remove("hidden");
+      document.getElementById("dashboard-section").classList.add("hidden");
+      document.getElementById("settings-section").classList.add("hidden");
+
+      document.getElementById("nav-auth-link").classList.remove("hidden");
+      document.getElementById("nav-dash-link").classList.add("hidden");
+      document.getElementById("nav-settings-link").classList.add("hidden");
+      document.getElementById("logout-btn").classList.add("hidden");
+      showToast("Logged out.");
+    });
+
+    // --- Restore Active Session on Page Load ---
+    (async function restoreSession() {
+      const savedUser = localStorage.getItem("rvg_session_user");
+      if (!savedUser) return;
+      try {
+        const res = await loadPool(`GuardUser_${savedUser}`);
+        if (res && !res.error && res.data && res.data.username) {
+          currentUser = res.data;
+          renderDashboard();
+        }
+      } catch (e) {
+        // Ignore silent restore errors
+      }
+    })();
+  </script>
+</body>
+</html>
