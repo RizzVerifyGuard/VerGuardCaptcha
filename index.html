@@ -46,6 +46,7 @@
       <nav class="flex items-center gap-4 text-sm">
         <a href="#auth-section" id="nav-auth-link" class="text-purple-300 hover:text-green-400 transition">Sign Up / Log In</a>
         <a href="#dashboard-section" id="nav-dash-link" class="hidden text-purple-300 hover:text-green-400 transition">API Keys</a>
+        <a href="#owner-admin-section" id="nav-admin-link" class="hidden text-amber-300 hover:text-amber-200 font-semibold transition">Owner Panel</a>
         <a href="#settings-section" id="nav-settings-link" class="hidden text-purple-300 hover:text-green-400 transition">Settings</a>
         <button id="logout-btn" class="hidden px-3 py-1.5 rounded-lg bg-red-500/20 text-red-300 border border-red-500/40 hover:bg-red-500/30 transition">
           Log Out
@@ -209,8 +210,19 @@
       </div>
     </section>
 
-    <!-- Authenticated Dashboard: API Keys & Domain Locking -->
+    <!-- Authenticated Dashboard: API Keys & Quota Check -->
     <section id="dashboard-section" class="hidden space-y-8">
+      <!-- Quota Limit Alert Banner (Shown when >= 80% or 100% exceeded) -->
+      <div id="quota-alert-box" class="hidden rounded-2xl p-4 border flex flex-wrap items-center justify-between gap-4">
+        <div class="space-y-0.5">
+          <p id="quota-alert-title" class="font-bold text-sm"></p>
+          <p id="quota-alert-desc" class="text-xs opacity-90"></p>
+        </div>
+        <a href="#settings-section" class="px-4 py-2 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/20 text-white transition">
+          Upgrade Plan
+        </a>
+      </div>
+
       <!-- Account Overview Bar -->
       <div class="glass-card rounded-2xl p-6 flex flex-wrap items-center justify-between gap-4">
         <div>
@@ -221,15 +233,21 @@
               FREE
             </span>
           </h2>
+          <p id="dash-quota-status-text" class="text-xs text-green-400 mt-1 font-medium">Quota Status: Active</p>
         </div>
 
         <div class="text-left sm:text-right">
-          <p class="text-xs uppercase tracking-wider text-purple-300">Request Quota Usage</p>
-          <p class="text-xl font-bold text-green-400">
+          <div class="flex items-center sm:justify-end gap-2">
+            <p class="text-xs uppercase tracking-wider text-purple-300">Request Quota Usage</p>
+            <button type="button" id="refresh-quota-btn" class="text-xs px-2 py-0.5 rounded bg-purple-800/70 hover:bg-purple-700 text-purple-200 transition">
+              Refresh
+            </button>
+          </div>
+          <p class="text-xl font-bold text-green-400 mt-0.5">
             <span id="dash-used">0</span> / <span id="dash-limit">3,000</span>
           </p>
           <div class="w-48 h-2 bg-[#120b1c] rounded-full overflow-hidden mt-1.5 border border-purple-900">
-            <div id="dash-quota-bar" class="h-full bg-gradient-to-r from-purple-500 to-green-400" style="width: 0%"></div>
+            <div id="dash-quota-bar" class="h-full bg-gradient-to-r from-purple-500 to-green-400 transition-all" style="width: 0%"></div>
           </div>
         </div>
       </div>
@@ -239,7 +257,7 @@
         <div class="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h3 class="text-xl font-bold text-white">Your API Keys (<span id="key-count">0</span>/5)</h3>
-            <p class="text-sm text-purple-300">Each key is locked to its assigned domain. Requests from other domains are automatically blocked.</p>
+            <p class="text-sm text-purple-300">Each key is locked to its assigned domain. Requests from other domains or over quota are blocked.</p>
           </div>
 
           <!-- Add New Key Form -->
@@ -265,6 +283,68 @@
             </button>
           </div>
           <pre id="embed-code-box" class="p-4 rounded-xl bg-[#0b0712] border border-purple-900/70 text-xs text-green-300 overflow-x-auto font-mono"></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- SiteOwner Admin Panel (Visible ONLY when logged in as "SiteOwner") -->
+    <section id="owner-admin-section" class="hidden space-y-6">
+      <div class="rounded-2xl p-6 sm:p-8 bg-gradient-to-br from-[#231433] to-[#141f1a] border border-amber-500/40 shadow-2xl space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span class="text-xs uppercase tracking-widest px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 font-bold">
+              SiteOwner Exclusive
+            </span>
+            <h3 class="text-2xl font-extrabold text-white mt-2">Owner Admin Panel — Developer &amp; Tier Manager</h3>
+            <p class="text-sm text-purple-200/80">Grant or revoke unlimited <code class="text-green-400">dev</code> access, inspect any user's quota, or reset request counters.</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <!-- Promote / Set User Role Form -->
+          <form id="admin-role-form" class="space-y-4 p-5 rounded-xl bg-[#120b1c]/90 border border-amber-500/30">
+            <h4 class="font-bold text-amber-300">Assign User Role / Dev Access</h4>
+            <div>
+              <label for="admin-target-user" class="block text-xs font-medium text-purple-200 mb-1">Target Username</label>
+              <input id="admin-target-user" type="text" required placeholder="Enter exact username..."
+                class="w-full px-3.5 py-2 rounded-xl bg-[#1b1026] border border-purple-800 text-sm text-white placeholder-purple-500 focus:outline-none focus:border-amber-400" />
+            </div>
+            <div>
+              <label for="admin-target-plan" class="block text-xs font-medium text-purple-200 mb-1">Role / Plan Tier</label>
+              <select id="admin-target-plan"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-[#1b1026] border border-purple-800 text-sm text-white focus:outline-none focus:border-amber-400">
+                <option value="dev">Dev (Unlimited Requests)</option>
+                <option value="owner">Owner (Unlimited Requests)</option>
+                <option value="max">Max (1,000,000 Requests)</option>
+                <option value="pro">Pro (80,000 Requests)</option>
+                <option value="plus">Plus (50,000 Requests)</option>
+                <option value="free">Free (3,000 Requests)</option>
+              </select>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="submit" class="px-4 py-2 rounded-xl text-sm font-bold bg-amber-500 hover:bg-amber-400 text-black transition">
+                Save Role / Add Dev
+              </button>
+              <button type="button" id="admin-reset-quota-btn" class="px-4 py-2 rounded-xl text-sm font-semibold bg-purple-800 hover:bg-purple-700 text-white transition">
+                Reset User Quota to 0
+              </button>
+            </div>
+          </form>
+
+          <!-- Lookup User Inspector -->
+          <div class="space-y-4 p-5 rounded-xl bg-[#120b1c]/90 border border-purple-800/60">
+            <h4 class="font-bold text-white">Inspect User Pool</h4>
+            <div class="flex gap-2">
+              <input id="admin-lookup-input" type="text" placeholder="Username to inspect..."
+                class="flex-1 px-3.5 py-2 rounded-xl bg-[#1b1026] border border-purple-800 text-sm text-white placeholder-purple-500 focus:outline-none focus:border-green-400" />
+              <button type="button" id="admin-lookup-btn" class="px-4 py-2 rounded-xl text-sm font-bold bg-green-600 hover:bg-green-500 text-white transition">
+                Inspect
+              </button>
+            </div>
+            <div id="admin-lookup-result" class="p-3.5 rounded-xl bg-[#0b0712] border border-purple-900/70 text-xs font-mono text-purple-200 min-h-[110px] whitespace-pre-wrap">
+              Enter a username above to view their current plan, quota usage, and registered domains.
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -310,7 +390,7 @@
               </select>
             </div>
             <p class="text-xs text-purple-400">
-              Note: Owner and Dev tiers are assigned directly in your backend pool.
+              Note: <code class="text-purple-200">owner</code> and <code class="text-purple-200">dev</code> tiers are managed via the SiteOwner Admin Panel.
             </p>
             <button type="submit" class="px-4 py-2 rounded-xl text-sm font-bold bg-green-600 hover:bg-green-500 text-white transition">
               Save Plan Change
@@ -333,6 +413,8 @@
     const SERVER_URL = "https://greatgamesguy67alt.pythonanywhere.com";
     const MASTER_API_KEY =
       "UtilsPoopPeeWhatWhatWasITypingAgainIThinkIForgotOhLookAShinyCloudMyCatIsOnKeyboard0123djijdhbhjiji0123AyooThatsSussyYouRizzSigmaAyooThatDihIsRockSolid";
+
+    const OWNER_USERNAME = "SiteOwner";
 
     const PLAN_LIMITS = {
       free: 3000,
@@ -371,6 +453,10 @@
         .replace(/\/.*$/, "")
         .replace(/^www\./, "")
         .trim();
+    }
+
+    function isSiteOwner(username) {
+      return (username || "").toLowerCase() === OWNER_USERNAME.toLowerCase();
     }
 
     // --- PythonAnywhere Pool API Helpers ---
@@ -421,7 +507,7 @@
     }
 
     // --- App State ---
-    let currentUser = null; // { username, plan, passwordHash, salt, requestsUsed, keys: [{ key, domain, createdAt }] }
+    let currentUser = null;
 
     // --- Live Preview Event Listener ---
     document.addEventListener("verifyguard", (e) => {
@@ -463,9 +549,11 @@
     // --- Sign Up Handler ---
     signupForm.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const username = document.getElementById("signup-username").value.trim();
+      const rawUsername = document.getElementById("signup-username").value.trim();
+      const username = isSiteOwner(rawUsername) ? OWNER_USERNAME : rawUsername;
       const password = document.getElementById("signup-password").value;
-      const plan = document.getElementById("selected-plan").value;
+      // Automatically grant "owner" plan if signing up as SiteOwner
+      const plan = isSiteOwner(username) ? "owner" : document.getElementById("selected-plan").value;
       const domain = normalizeDomain(document.getElementById("signup-domain").value);
 
       if (!domain) {
@@ -506,7 +594,11 @@
         await savePool(poolName, userPayload);
         currentUser = userPayload;
         localStorage.setItem("rvg_session_user", username);
-        showToast("Account created! Your API key is ready.");
+        showToast(
+          isSiteOwner(username)
+            ? "SiteOwner account created with Owner Admin access!"
+            : "Account created! Your API key is ready."
+        );
         renderDashboard();
       } catch (err) {
         showToast("Error connecting to RizzVerifyGuard server.", true);
@@ -519,7 +611,8 @@
     // --- Log In Handler ---
     loginForm.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const username = document.getElementById("login-username").value.trim();
+      const rawUsername = document.getElementById("login-username").value.trim();
+      const username = isSiteOwner(rawUsername) ? OWNER_USERNAME : rawUsername;
       const password = document.getElementById("login-password").value;
 
       const btn = document.getElementById("login-submit-btn");
@@ -540,6 +633,12 @@
           return;
         }
 
+        // Ensure SiteOwner always holds the owner plan tier
+        if (isSiteOwner(username) && res.data.plan !== "owner") {
+          res.data.plan = "owner";
+          await patchPool(poolName, { plan: "owner" });
+        }
+
         currentUser = res.data;
         localStorage.setItem("rvg_session_user", username);
         showToast(`Welcome back, ${username}!`);
@@ -551,6 +650,19 @@
         btn.textContent = "Log In to Dashboard";
       }
     });
+
+    // --- Quota Limit Evaluation Helper ---
+    function evaluateQuotaLimit(user) {
+      const plan = (user.plan || "free").toLowerCase();
+      const maxReq = PLAN_LIMITS[plan] ?? 3000;
+      const usedReq = Number(user.requestsUsed || 0);
+      const isUnlimited = maxReq === Infinity;
+      const exceeded = !isUnlimited && usedReq >= maxReq;
+      const nearLimit = !isUnlimited && !exceeded && usedReq >= maxReq * 0.8;
+      const pct = isUnlimited ? 10 : Math.min(100, Math.round((usedReq / maxReq) * 100));
+
+      return { plan, maxReq, usedReq, isUnlimited, exceeded, nearLimit, pct };
+    }
 
     // --- Render Dashboard & Keys ---
     function renderDashboard() {
@@ -565,26 +677,68 @@
       document.getElementById("nav-settings-link").classList.remove("hidden");
       document.getElementById("logout-btn").classList.remove("hidden");
 
-      const plan = (currentUser.plan || "free").toLowerCase();
-      const maxReq = PLAN_LIMITS[plan] ?? 3000;
-      const usedReq = Number(currentUser.requestsUsed || 0);
+      // Show SiteOwner Admin Panel if username is SiteOwner or plan is owner
+      const ownerAccess = isSiteOwner(currentUser.username) || (currentUser.plan || "").toLowerCase() === "owner";
+      if (ownerAccess) {
+        document.getElementById("owner-admin-section").classList.remove("hidden");
+        document.getElementById("nav-admin-link").classList.remove("hidden");
+      } else {
+        document.getElementById("owner-admin-section").classList.add("hidden");
+        document.getElementById("nav-admin-link").classList.add("hidden");
+      }
+
+      const quota = evaluateQuotaLimit(currentUser);
 
       document.getElementById("dash-username").textContent = currentUser.username;
-      document.getElementById("dash-plan-badge").textContent = plan.toUpperCase();
-      document.getElementById("dash-used").textContent = usedReq.toLocaleString();
-      document.getElementById("dash-limit").textContent =
-        maxReq === Infinity ? "Unlimited" : maxReq.toLocaleString();
+      document.getElementById("dash-plan-badge").textContent = quota.plan.toUpperCase();
+      document.getElementById("dash-used").textContent = quota.usedReq.toLocaleString();
+      document.getElementById("dash-limit").textContent = quota.isUnlimited
+        ? "Unlimited"
+        : quota.maxReq.toLocaleString();
 
-      const pct = maxReq === Infinity ? 10 : Math.min(100, Math.round((usedReq / maxReq) * 100));
-      document.getElementById("dash-quota-bar").style.width = `${pct}%`;
+      const barEl = document.getElementById("dash-quota-bar");
+      barEl.style.width = `${quota.pct}%`;
 
-      if (["free", "plus", "pro", "max"].includes(plan)) {
-        document.getElementById("settings-plan-select").value = plan;
+      // Update Quota Limit Check Alert & Status Indicator
+      const alertBox = document.getElementById("quota-alert-box");
+      const alertTitle = document.getElementById("quota-alert-title");
+      const alertDesc = document.getElementById("quota-alert-desc");
+      const statusText = document.getElementById("dash-quota-status-text");
+
+      if (quota.exceeded) {
+        alertBox.className =
+          "rounded-2xl p-4 border bg-red-950/80 border-red-500/60 text-red-200 flex flex-wrap items-center justify-between gap-4";
+        alertTitle.textContent = "Quota Limit Reached — CAPTCHA Verification Paused";
+        alertDesc.textContent = `You have used ${quota.usedReq.toLocaleString()} of ${quota.maxReq.toLocaleString()} allowed requests on the ${quota.plan.toUpperCase()} plan. New verifications and key generation are locked until you upgrade.`;
+        alertBox.classList.remove("hidden");
+        barEl.className = "h-full bg-red-500 transition-all";
+        statusText.textContent = "Quota Status: LIMIT EXCEEDED (Blocked)";
+        statusText.className = "text-xs text-red-400 mt-1 font-bold";
+      } else if (quota.nearLimit) {
+        alertBox.className =
+          "rounded-2xl p-4 border bg-amber-950/80 border-amber-500/60 text-amber-200 flex flex-wrap items-center justify-between gap-4";
+        alertTitle.textContent = `Approaching Quota Limit (${quota.pct}% Used)`;
+        alertDesc.textContent = `You have ${(quota.maxReq - quota.usedReq).toLocaleString()} requests remaining on your ${quota.plan.toUpperCase()} plan.`;
+        alertBox.classList.remove("hidden");
+        barEl.className = "h-full bg-amber-400 transition-all";
+        statusText.textContent = `Quota Status: Warning (${quota.pct}% used)`;
+        statusText.className = "text-xs text-amber-400 mt-1 font-semibold";
+      } else {
+        alertBox.classList.add("hidden");
+        barEl.className = "h-full bg-gradient-to-r from-purple-500 to-green-400 transition-all";
+        statusText.textContent = quota.isUnlimited
+          ? "Quota Status: Unlimited Access"
+          : `Quota Status: Active (${(quota.maxReq - quota.usedReq).toLocaleString()} remaining)`;
+        statusText.className = "text-xs text-green-400 mt-1 font-medium";
+      }
+
+      if (["free", "plus", "pro", "max"].includes(quota.plan)) {
+        document.getElementById("settings-plan-select").value = quota.plan;
       }
 
       const keys = Array.isArray(currentUser.keys) ? currentUser.keys : [];
       document.getElementById("key-count").textContent = keys.length;
-      document.getElementById("add-key-btn").disabled = keys.length >= 5;
+      document.getElementById("add-key-btn").disabled = keys.length >= 5 || quota.exceeded;
 
       const listEl = document.getElementById("keys-list");
       listEl.innerHTML = "";
@@ -664,10 +818,32 @@
 <script type="module" src="${scriptUrl}"><\/script>`;
     }
 
-    // --- Add New API Key (Up to 5) ---
+    // --- Refresh Quota Usage Live from Server ---
+    document.getElementById("refresh-quota-btn").addEventListener("click", async () => {
+      if (!currentUser) return;
+      try {
+        const res = await loadPool(`GuardUser_${currentUser.username}`);
+        if (res && !res.error && res.data) {
+          currentUser = res.data;
+          renderDashboard();
+          showToast("Quota usage synced with server.");
+        }
+      } catch (err) {
+        showToast("Could not refresh quota.", true);
+      }
+    });
+
+    // --- Add New API Key (Up to 5 + Quota Limit Check) ---
     document.getElementById("add-key-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       if (!currentUser) return;
+
+      const quota = evaluateQuotaLimit(currentUser);
+      if (quota.exceeded) {
+        showToast("Quota limit exceeded! Upgrade your plan before creating new keys.", true);
+        return;
+      }
+
       if (currentUser.keys.length >= 5) {
         showToast("Maximum of 5 API keys reached.", true);
         return;
@@ -697,6 +873,98 @@
       const code = document.getElementById("embed-code-box").textContent;
       navigator.clipboard.writeText(code);
       showToast("Embed code copied!");
+    });
+
+    // --- SiteOwner Admin Panel: Assign Role / Add Dev ---
+    document.getElementById("admin-role-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!currentUser || !isSiteOwner(currentUser.username)) {
+        showToast("Unauthorized: SiteOwner access required.", true);
+        return;
+      }
+
+      const targetUser = document.getElementById("admin-target-user").value.trim();
+      const targetPlan = document.getElementById("admin-target-plan").value;
+      if (!targetUser) return;
+
+      try {
+        const poolName = `GuardUser_${targetUser}`;
+        const existing = await loadPool(poolName);
+        if (!existing || existing.error || !existing.data || !existing.data.username) {
+          showToast(`User "${targetUser}" does not exist yet. Have them sign up first!`, true);
+          return;
+        }
+
+        await patchPool(poolName, { plan: targetPlan });
+        showToast(`Updated ${targetUser} to "${targetPlan.toUpperCase()}" tier!`);
+
+        if (targetUser.toLowerCase() === currentUser.username.toLowerCase()) {
+          currentUser.plan = targetPlan;
+          renderDashboard();
+        }
+      } catch (err) {
+        showToast("Failed to update user role.", true);
+      }
+    });
+
+    // --- SiteOwner Admin Panel: Reset User Quota ---
+    document.getElementById("admin-reset-quota-btn").addEventListener("click", async () => {
+      if (!currentUser || !isSiteOwner(currentUser.username)) return;
+      const targetUser = document.getElementById("admin-target-user").value.trim();
+      if (!targetUser) {
+        showToast("Enter a target username first.", true);
+        return;
+      }
+
+      try {
+        const poolName = `GuardUser_${targetUser}`;
+        const existing = await loadPool(poolName);
+        if (!existing || existing.error || !existing.data) {
+          showToast(`User "${targetUser}" not found.`, true);
+          return;
+        }
+
+        await patchPool(poolName, { requestsUsed: 0 });
+        showToast(`Reset request quota to 0 for ${targetUser}.`);
+
+        if (targetUser.toLowerCase() === currentUser.username.toLowerCase()) {
+          currentUser.requestsUsed = 0;
+          renderDashboard();
+        }
+      } catch (err) {
+        showToast("Failed to reset quota.", true);
+      }
+    });
+
+    // --- SiteOwner Admin Panel: Inspect User Pool ---
+    document.getElementById("admin-lookup-btn").addEventListener("click", async () => {
+      if (!currentUser || !isSiteOwner(currentUser.username)) return;
+      const queryUser = document.getElementById("admin-lookup-input").value.trim();
+      const outBox = document.getElementById("admin-lookup-result");
+      if (!queryUser) {
+        showToast("Enter a username to inspect.", true);
+        return;
+      }
+
+      outBox.textContent = "Loading user pool...";
+      try {
+        const res = await loadPool(`GuardUser_${queryUser}`);
+        if (!res || res.error || !res.data) {
+          outBox.textContent = `No account found for GuardUser_${queryUser}`;
+          return;
+        }
+        const u = res.data;
+        const limit = PLAN_LIMITS[(u.plan || "free").toLowerCase()] ?? 3000;
+        const domains = (u.keys || []).map((k) => k.domain).join(", ") || "None";
+        outBox.textContent =
+          `Username : ${u.username}\n` +
+          `Plan     : ${(u.plan || "free").toUpperCase()}\n` +
+          `Quota    : ${(u.requestsUsed || 0).toLocaleString()} / ${limit === Infinity ? "Unlimited" : limit.toLocaleString()}\n` +
+          `Keys     : ${(u.keys || []).length}/5\n` +
+          `Domains  : ${domains}`;
+      } catch (err) {
+        outBox.textContent = "Error fetching user data.";
+      }
     });
 
     // --- Settings: Change Password ---
@@ -747,10 +1015,12 @@
       localStorage.removeItem("rvg_session_user");
       document.getElementById("auth-section").classList.remove("hidden");
       document.getElementById("dashboard-section").classList.add("hidden");
+      document.getElementById("owner-admin-section").classList.add("hidden");
       document.getElementById("settings-section").classList.add("hidden");
 
       document.getElementById("nav-auth-link").classList.remove("hidden");
       document.getElementById("nav-dash-link").classList.add("hidden");
+      document.getElementById("nav-admin-link").classList.add("hidden");
       document.getElementById("nav-settings-link").classList.add("hidden");
       document.getElementById("logout-btn").classList.add("hidden");
       showToast("Logged out.");
